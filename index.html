@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rapor Area Club</title>
+<meta name="theme-color" content="#e3120b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a manager's weekly scorecard — clinical, direct, the finding first.
+   IDEA: a printed rapor (report card) for the area: every club graded, red ink on the worst.
+   PICTURE: the ranked club table with 3-month bars and status stamps is the picture.
+   COLOUR and TYPE: white, ink #121212, red #e3120b for trouble, slate #2e6f8e for links; Source Serif 4 titles, Inter body.
+   LAYOUT: red tab top-left, title as finding, ranked table, drill-down club → tab jabatan → karyawan. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#5b6670,#9aa8b2);--line:light-dark(#d9dfe3,#26343c);--panel:light-dark(#e3ecf0,#18252c);--red:#e3120b;--slate:light-dark(#2e6f8e,#7fb6d1);
+--crit:light-dark(#b3140c,#ff6b5e);--critbg:light-dark(#f7c3bd,#5a1712);--badbg:light-dark(#fde2de,#3a1714);--warn:light-dark(#fbe3b4,#4a3611);--watch:light-dark(#fff4c7,#3b3514);--ok:light-dark(#d9f0df,#163a23);--grey:light-dark(#edf0f2,#223038)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,4vw,40px)}h2{font-size:24px}h3{font-size:18px}
+a{color:var(--slate)}button,input,select{font:inherit;color:inherit}
+.band{padding:20px max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.sm{font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.top{border-bottom:1px solid var(--line);padding-block:14px 0}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;justify-content:space-between}
+.tab-red{display:inline-block;background:var(--red);color:#fff;font:600 12px Inter;padding:3px 8px;border-radius:2px;margin-bottom:6px}
+.win{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.win select{min-height:40px}
+#sync{font-size:12px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:12px}
+nav.tabs a{flex:none;padding:10px 14px;text-decoration:none;color:var(--mut);border-bottom:3px solid transparent;font-weight:500}
+nav.tabs a.on{color:var(--ink);border-color:var(--red)}
+</style>
+<header class="top band" style="padding-bottom:0"><div class="wrap">
+ <div class="brand">
+  <div><span class="tab-red">Rapor Area</span><div id="who" class="mut sm">Memuat…</div></div>
+  <div class="win"><label for="endSel" class="sm mut">Analisis 3 bulan s/d</label><select id="endSel"></select><span id="sync" class="mut"></span></div>
+ </div>
+ <nav class="tabs" id="nav">
+  <a href="#ringkasan" data-v="ringkasan">Ringkasan area</a><a href="#club" data-v="club">Club</a><a href="#karyawan" data-v="karyawan">Karyawan</a><a href="#input" data-v="input">Input data</a><a href="#pengaturan" data-v="pengaturan">Pengaturan</a>
+ </nav>
+</div></header>
+
+<style>
+.btn{min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--mut)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.red{background:var(--red);border-color:var(--red);color:#fff}.btn.sm{min-height:34px;padding:4px 10px;font-size:13px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+input,select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+td:first-child{min-width:140px}input.cell{min-height:34px;width:96px;text-align:right;padding:4px 6px;font-size:15px}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--panel)}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.s-krit,.s-pj{background:var(--crit);color:#fff}.s-wasp,.s-jelek{background:var(--warn);color:var(--ink)}.s-jelek{background:var(--critbg)}
+.s-pant{background:var(--watch)}.s-baik,.s-naik{background:var(--ok)}.s-none,.s-baru,.s-skip{background:var(--grey);color:var(--mut)}
+tr.r-pj td{background:var(--critbg)}tr.r-pj td:first-child{box-shadow:inset 4px 0 var(--crit)}tr.r-jelek td{background:var(--badbg)}
+tr.r-pj .nm,tr.r-jelek .nm{color:var(--crit);font-weight:700}
+.dn{color:var(--crit);font-weight:600}.up{color:light-dark(#1b7a3a,#6fd08f);font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:3px;height:34px;width:84px}.bars i{flex:1;background:var(--slate);border-radius:2px 2px 0 0;min-height:2px;position:relative}
+.bars i.last{background:var(--red)}.bars i.part{opacity:.45}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
+.card{background:var(--panel);padding:12px 14px;border-radius:6px}.card b{display:block;font:600 30px "Source Serif 4",serif}
+.reasons{margin:6px 0 0;padding-left:18px}.reasons li{margin:2px 0}
+.rtabs{display:flex;gap:6px;overflow-x:auto;margin:16px 0 8px;padding-bottom:4px}
+.rtabs button{flex:none;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--bg);cursor:pointer}
+.rtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sec{margin-top:28px}.box{background:var(--panel);border-radius:8px;padding:14px 16px}
+.empty{padding:40px 16px;text-align:center}
+.info{font-style:italic;opacity:.75}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+</style>
+<main class="band"><div class="wrap" id="main"><p class="mut">Memuat data…</p></div></main>
+
+<style>
+#modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;z-index:20;overflow:auto}
+#modal.on{display:flex}#modal .dlg{background:var(--bg);border-radius:10px;max-width:640px;width:100%;padding:20px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.fld{display:grid;gap:4px;margin:10px 0}.fld label{font-size:13px;color:var(--mut)}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px}.chk input{min-height:auto;width:20px;height:20px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:none;gap:12px;align-items:center;z-index:30;max-width:92vw}
+#toast.on{display:flex}#toast button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font-weight:600}
+</style>
+<div id="modal" role="dialog" aria-modal="true"><div class="dlg" id="dlg"></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="fileX" accept=".xlsx,.xls,.csv" hidden><input type="file" id="fileJ" accept=".json" hidden>
+
+<script>
+/*DEF*/
+function M(id,name,o){return Object.assign({id:id,name:name,k:'in',f:'',fmt:'n',dir:1,key:false,tgt:false,primary:false,target:null,al:''},o||{})}
+function defCfg(){
+ const gen=()=>[M('tpoin','Target Poin',{tgt:true}),M('poin','Poin',{primary:true,key:true,al:'TOTAL,POIN'}),M('ach','Achievement',{k:'f',f:'poin/tpoin',fmt:'p'})];
+ return {area:'',months:[],clubs:[],set:{drop:15},
+ clubMetrics:[M('tpoin','Target Poin',{tgt:true}),M('poin','Poin Aktual',{key:true}),M('ach','Achievement Poin',{k:'f',f:'poin/tpoin',fmt:'p',primary:true,key:true}),
+  M('expiring','Expiring'),M('renewal','Renewal',{key:true}),M('rr','Renewal Rate',{k:'f',f:'renewal/expiring',fmt:'p',key:true}),M('t_rr','Target Renewal Rate',{fmt:'p',tgt:true}),
+  M('tnjm','Target NJM',{tgt:true}),M('njm','NJM',{key:true}),M('hc','HC'),M('leads','Leads',{key:true}),M('cr','Closing Rate',{k:'f',f:'njm/leads',fmt:'p',key:true}),M('t_cr','Target Closing Rate',{fmt:'p',tgt:true}),
+  M('ptbuy','NJM Beli PT'),M('ptr','NJM Beli PT Rate',{k:'f',f:'ptbuy/njm',fmt:'p',key:true}),M('t_ptr','Target PT Rate',{fmt:'p',tgt:true})],
+ roles:[
+  {id:'mc',name:'MC',metrics:[M('total','Total Poin',{primary:true,key:true,al:'TOTAL,POIN'}),M('m','Poin M',{al:'M'}),M('c','Poin C',{al:'C'}),M('p','Poin P',{al:'P'}),M('t','Poin T',{al:'T'}),M('pot','Potongan',{dir:-1,al:'POTONGAN'}),
+   M('leads','Leads',{key:true}),M('showed','Showed',{key:true}),M('closing','Total Closing',{key:true}),M('njm','NJM',{key:true}),M('expired','Expired',{al:'EXPIRING'}),M('renewal','Renewal',{key:true}),
+   M('csr','Closing Showed Rate',{k:'f',f:'closing/showed',fmt:'p'}),M('ppc','Poin per Closing',{k:'f',f:'total/closing'}),M('sr','Showed Ratio',{k:'f',f:'showed/leads',fmt:'p'}),M('clr','Closing Leads Rate',{k:'f',f:'njm/leads',fmt:'p',key:true}),M('rr','Renewal Rate',{k:'f',f:'renewal/expired',fmt:'p',key:true})]},
+  {id:'grading',name:'Grading MC',metrics:[M('nilai','Nilai Grading',{primary:true,key:true})]},
+  {id:'pt',name:'PT',metrics:[M('bund','C (PT-BUND)',{al:'PT-BUND'}),M('reg','C (PT-REG)',{al:'PT-REG'}),M('pot','Potongan',{dir:-1,al:'POTONGAN'}),M('total','Total Poin',{k:'f',f:'bund+reg-pot',primary:true,key:true})]},
+  {id:'guest',name:'Guest Book',metrics:[M('tamu','Tamu',{key:true}),M('leads','Jadi Leads'),M('konv','Konversi Tamu ke Leads',{k:'f',f:'leads/tamu',fmt:'p',primary:true,key:true})]},
+  {id:'sm',name:'Sales Manager',metrics:gen()},{id:'fm',name:'Fitness Manager',metrics:gen()},{id:'om',name:'Outlet Manager',metrics:gen()},
+  {id:'am',name:'Area Manager',metrics:gen()},{id:'sam',name:'Senior Area Manager',metrics:gen()}]}}
+/*ENDDEF*/
+</script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BL=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const MW={jan:1,januari:1,january:1,feb:2,februari:2,february:2,mar:3,maret:3,march:3,apr:4,april:4,mei:5,may:5,jun:6,juni:6,june:6,jul:7,juli:7,july:7,agu:8,agt:8,agustus:8,aug:8,august:8,sep:9,sept:9,september:9,okt:10,oktober:10,oct:10,october:10,nov:11,november:11,des:12,desember:12,dec:12,december:12};
+const mLab=m=>BL[+m.slice(5)-1]+' '+m.slice(0,4), mSh=m=>BL[+m.slice(5)-1];
+const dim=m=>new Date(+m.slice(0,4),+m.slice(5),0).getDate();
+const NF=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2});
+const fN=v=>v==null?'–':NF.format(v), fP=v=>v==null?'–':NF.format(Math.round(v*1000)/10)+'%';
+const fM=(mt,v)=>mt&&mt.fmt==='p'?fP(v):fN(v);
+const fD=d=>{if(!d)return '–';const[y,m,x]=d.split('-');return +x+' '+BL[+m-1]+' '+y};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const median=a=>{const s=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!s.length)return null;const h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
+const norm=s=>String(s??'').toLowerCase().replace(/^ftl\s*-\s*/,'').replace(/[^a-z0-9%]+/g,' ').trim();
+const slug=s=>{let x=String(s).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');if(!/^[a-z]/.test(x))x='m_'+x;return x||'m'};
+const ST={krit:'Kritis',wasp:'Waspada',pant:'Pantau',baik:'Baik',naik:'Membaik',none:'Belum ada data',baru:'Baru',pj:'Paling jelek',jelek:'Jelek',skip:'Tidak dinilai'};
+const chip=s=>`<span class="chip s-${s}">${ST[s]}</span>`;
+
+let S=null,DB=null,DL=null,VER=0,UNDO=null;
+const UI={view:'ringkasan',club:null,role:{},metric:{},inM:null,inC:'',inR:'',kf:{c:'',r:'',q:''},end:null};
+try{UI.end=localStorage.getItem('ra.end')}catch(e){}
+
+/* ---------- storage ---------- */
+const LK='raporArea.v1';
+const setSync=t=>{$('#sync').textContent=t};
+async function boot(){
+ if(window.claude&&claude.use){try{DB=await claude.use('db')}catch(e){DB=null}try{DL=await claude.use('downloads')}catch(e){DL=null}}
+ if(DB){
+  const tm=setTimeout(()=>setSync('Server data belum menjawab…'),10000);
+  try{
+   const [c,e,r]=await Promise.all([DB.doc('app/cfg').get(),DB.doc('app/emp').get(),DB.collection('rec').get()]);
+   clearTimeout(tm);
+   if(c.exists){S={cfg:structuredClone(c.data()),emp:e.exists?structuredClone(e.data()):{list:[]},rec:{}};r.docs.forEach(d=>{S.rec[d.id]=structuredClone(d.data())})}
+   setSync('Tersimpan di server');
+  }catch(err){clearTimeout(tm);setSync('Gagal memuat dari server');DB=null;loadLocal()}
+ }else loadLocal();
+ fix();route();
+ if(!DB&&'serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+function loadLocal(){try{const t=localStorage.getItem(LK);if(t)S=JSON.parse(t)}catch(e){}setSync(DB?'':'Tersimpan di perangkat ini')}
+function fix(){if(!S)return;S.emp=S.emp||{list:[]};S.rec=S.rec||{};S.cfg.set=S.cfg.set||{drop:15};S.cfg.months.sort();if(!UI.end||!S.cfg.months.includes(UI.end))UI.end=lastDataMonth()}
+const Q={};let chain=Promise.resolve();
+function save(doc){VER++;if(!DB){clearTimeout(Q.local);Q.local=setTimeout(()=>{try{localStorage.setItem(LK,JSON.stringify(S));setSync('Tersimpan di perangkat ini')}catch(e){setSync('Gagal menyimpan')}},400);return}
+ setSync('Menyimpan…');clearTimeout(Q[doc]);Q[doc]=setTimeout(()=>{chain=chain.then(()=>flush(doc)).catch(()=>{})},600)}
+async function flush(doc){
+ let ref,body;
+ if(doc==='cfg'){ref=DB.doc('app/cfg');body=S.cfg}else if(doc==='emp'){ref=DB.doc('app/emp');body=S.emp}else{const m=doc.slice(4);ref=DB.doc('rec/'+m);body=S.rec[m];if(!body){await ref.delete();setSync('Tersimpan di server');return}}
+ try{await ref.set(JSON.parse(JSON.stringify(body)));setSync('Tersimpan di server')}
+ catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*800));try{await ref.set(JSON.parse(JSON.stringify(body)));setSync('Tersimpan di server');return}catch(e2){}}
+  setSync(e&&e.code==='quota_exceeded'?'Penyimpanan penuh':'Gagal menyimpan — cek akses edit');}
+}
+function saveAll(){save('cfg');save('emp');Object.keys(S.rec).forEach(m=>save('rec:'+m))}
+function snap(){UNDO=structuredClone(S)}
+function toast(t,undo){const el=$('#toast');el.innerHTML=esc(t)+(undo?' <button id="undoB">Urungkan</button>':'');el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),undo?7000:3000);
+ if(undo)$('#undoB').onclick=()=>{const old=S;S=UNDO;UNDO=null;Object.keys(old.rec).forEach(m=>{if(!S.rec[m])save('rec:'+m)});saveAll();fix();route();el.classList.remove('on')}}
+
+/* ---------- model ---------- */
+const role=id=>S.cfg.roles.find(r=>r.id===id);
+const club=id=>S.cfg.clubs.find(c=>c.id===id);
+const mlist=lv=>lv==='club'?S.cfg.clubMetrics:(role(lv)?.metrics||[]);
+const prim=ms=>ms.find(m=>m.primary)||ms[0];
+const FC={};
+function evalF(f,get){
+ if(!(f in FC)){FC[f]=null;const rest=f.replace(/[A-Za-z_][A-Za-z0-9_]*/g,'');if(/^[\d\s+\-*/().]*$/.test(rest)){try{FC[f]=new Function('g','return ('+f.replace(/[A-Za-z_][A-Za-z0-9_]*/g,x=>'g("'+x+'")')+')')}catch(e){}}}
+ const fn=FC[f];if(!fn)return null;
+ try{const r=fn(id=>{const x=get(id);if(x==null)throw 0;return x});return Number.isFinite(r)?r:null}catch(e){return null}}
+function compute(ms,raw){const v={},busy={};
+ const get=id=>{if(id in v)return v[id];const mt=ms.find(x=>x.id===id);if(!mt)return raw&&raw[id]!=null?+raw[id]:0;if(busy[id])return null;busy[id]=1;
+  let r;if(mt.k==='in'){r=raw?raw[id]:null;r=(r===''||r==null)?(mt.fmt==='p'||mt.tgt?null:0):+r}else r=evalF(mt.f,get);v[id]=r;return r};
+ ms.forEach(m=>get(m.id));return v}
+const ckey=(cid,lv)=>lv==='club'?'c:'+cid:cid+'|'+lv;
+const cutOf=(m,cid,lv)=>S.rec[m]?.cut?.[ckey(cid,lv)]??null;
+const active=(e,m)=>!e.join||e.join.slice(0,7)<=m;
+function grpHas(m,cid,rid){const r=S.rec[m];if(!r)return false;if(r.cut&&(ckey(cid,rid) in r.cut))return true;return S.emp.list.some(e=>e.club===cid&&e.role===rid&&r.emp&&r.emp[e.id])}
+function ensureRec(m){if(!S.rec[m])S.rec[m]={cut:{},club:{},emp:{}};const r=S.rec[m];r.cut=r.cut||{};r.club=r.club||{};r.emp=r.emp||{};return r}
+function lastDataMonth(){const ms=S.cfg.months;for(let i=ms.length-1;i>=0;i--){const r=S.rec[ms[i]];if(r&&(Object.keys(r.club||{}).length||Object.keys(r.emp||{}).length))return ms[i]}return ms[ms.length-1]||null}
+function win(){const ms=S.cfg.months;let i=ms.indexOf(UI.end);if(i<0)i=ms.length-1;return i<0?[]:ms.slice(Math.max(0,i-2),i+1)}
+function judgedFlags(present,cuts){const idx=present.map((p,i)=>p?i:-1).filter(i=>i>=0);const cs=idx.map(i=>cuts[i]);const same=cs.every(c=>c===cs[0]);return present.map((p,i)=>p&&(same||cuts[i]==null))}
+const rel=(a,b)=>a==null||b==null?null:a===0?(b>0?1:b<0?-1:0):(b-a)/Math.abs(a);
+const drop=()=>(+S.cfg.set.drop||15)/100;
+
+/* ---------- analysis ---------- */
+let AC={v:-1};
+function areaA(){if(AC.v===VER&&AC.end===UI.end)return AC.a;
+ const ms=win();const res=S.cfg.clubs.map(c=>analyzeClub(c,ms));
+ const pm=prim(S.cfg.clubMetrics);const md=median(res.map(r=>r.last?.[pm.id]));
+ res.forEach(r=>{const v=r.last?.[pm.id];if(r.st!=='none'&&r.st!=='baru'&&md&&v!=null&&v<0.6*md){r.pts+=1;r.rs.push({p:1,t:`${pm.name} termasuk terendah di area (${fM(pm,v)} vs median ${fM(pm,md)})`})}r.st=grade(r)});
+ res.sort((a,b)=>b.pts-a.pts||a.c.name.localeCompare(b.c.name));
+ AC={v:VER,end:UI.end,a:{ms,clubs:res,pm}};return AC.a}
+function grade(r){if(r.st==='none'||r.st==='baru')return r.st;r.rs.sort((a,b)=>b.p-a.p);if(r.pts>=12)return 'krit';if(r.pts>=7)return 'wasp';if(r.pts>=2)return 'pant';return r.improved?'naik':'baik'}
+function analyzeClub(c,ms){
+ const cm=S.cfg.clubMetrics,pm=prim(cm);
+ const vals=ms.map(m=>S.rec[m]?.club?.[c.id]?compute(cm,S.rec[m].club[c.id]):null);
+ const cuts=ms.map(m=>cutOf(m,c.id,'club'));
+ const J=judgedFlags(vals.map(v=>!!v),cuts).map((j,i)=>j?i:-1).filter(i=>i>=0);
+ const out={c,ms,vals,cuts,J,rs:[],good:[],pts:0,st:'baik',groups:{},last:J.length?vals[J[J.length-1]]:null};
+ if(!J.length)out.st='none';else if(J.length===1)out.st='baru';
+ if(J.length>=2){
+  const L=J.length,iC=J[L-1],iB=J[L-2],iA=L>2?J[L-3]:null,mC=mSh(ms[iC]),mB=mSh(ms[iB]);
+  cm.filter(m=>m.key).forEach(m=>{const s=J.map(i=>vals[i][m.id]);const b=s[L-2],cc=s[L-1],a=L>2?s[L-3]:null;const r=rel(b,cc);if(r==null)return;const d=r*m.dir;
+   const three=a!=null&&(b-a)*m.dir<0&&(cc-b)*m.dir<0;
+   if(d<=-drop()&&Math.abs(cc-b)>(m.fmt==='p'?0.005:0)){const small=m.fmt!=='p'&&Math.max(Math.abs(b),Math.abs(cc))<5;const p=small?1:(d<=-0.5?3:1)+(three?1:0);out.pts+=p;out.rs.push({p,t:`${m.name} ${m.dir>0?'turun':'naik'} ${fP(Math.abs(r))} (${mB} ${fM(m,b)} → ${mC} ${fM(m,cc)})${three?', 3 bulan beruntun':''}`})}
+   else if(three){out.pts+=1;out.rs.push({p:1,t:`${m.name} turun 3 bulan beruntun (${fM(m,a)} → ${fM(m,b)} → ${fM(m,cc)})`})}
+   else if(d>=drop())out.good.push(`${m.name} naik ${fP(Math.abs(r))} (${fM(m,b)} → ${fM(m,cc)})`);
+   if(m===pm&&d>=drop())out.improved=true;
+   const mm=m.k==='f'&&m.f.match(/^\s*([A-Za-z_]\w*)\s*\/\s*([A-Za-z_]\w*)\s*$/);
+   if(mm){const raw=S.rec[ms[iC]].club[c.id]||{};const num=+(raw[mm[1]]||0),den=+(raw[mm[2]]||0);const dm=cm.find(x=>x.id===mm[2]);
+    if(num===0&&den>0&&m.dir>0){out.pts+=2;out.rs.push({p:2,t:`${m.name} 0% di ${mC} (0 dari ${fN(den)} ${dm?dm.name.toLowerCase():mm[2]})`})}}
+  });
+ }
+ S.cfg.roles.forEach(r=>{const g=analyzeGroup(c.id,r,ms);out.groups[r.id]=g;
+  const ass=g.rows.filter(x=>['pj','jelek','pant','baik'].includes(x.st));const bad=ass.filter(x=>x.st==='pj'||x.st==='jelek');
+  if(ass.length>=3&&bad.length/ass.length>=0.4){out.pts+=2;out.rs.push({p:2,t:`${bad.length} dari ${ass.length} ${r.name} berstatus jelek (${bad.slice(0,3).map(x=>x.e.name).join(', ')}${bad.length>3?', …':''})`})}
+  const tot=ass.reduce((s,x)=>s+Math.max(0,x.sum||0),0);const top=ass.slice().sort((a,b)=>(b.sum||0)-(a.sum||0))[0];
+  if(ass.length>=4&&tot>0&&top.sum/tot>=0.5){out.pts+=1;out.rs.push({p:1,t:`Poin ${r.name} bergantung pada ${top.e.name} (${fP(top.sum/tot)} dari total)`})}
+ });
+ return out}
+function analyzeGroup(cid,r,ms){
+ const ml=r.metrics,p=prim(ml);if(!p)return {rows:[],ms,J:[],info:[]};
+ const emps=S.emp.list.filter(e=>e.club===cid&&e.role===r.id);
+ const has=ms.map(m=>grpHas(m,cid,r.id)),cuts=ms.map(m=>cutOf(m,cid,r.id));const jf=judgedFlags(has,cuts);
+ const Jm=ms.filter((m,i)=>jf[i]),lastJ=Jm[Jm.length-1];
+ const rows=emps.map(e=>{
+  const vals=ms.map((m,i)=>has[i]&&active(e,m)?compute(ml,S.rec[m]?.emp?.[e.id]||{}):null);
+  const J=ms.map((m,i)=>i).filter(i=>jf[i]&&vals[i]);const pv=J.map(i=>vals[i][p.id]??0);
+  const infoI=ms.map((m,i)=>i).filter(i=>has[i]&&!jf[i]&&vals[i]);const iv=infoI.length?vals[infoI[infoI.length-1]][p.id]:null;
+  const sum=pv.reduce((a,b)=>a+b,0),avg=pv.length?sum/pv.length:null;
+  return {e,vals,J,pv,sum,avg,iv,ii:infoI[infoI.length-1],rs:[],st:'baik'}});
+ rows.forEach(x=>{if(x.e.skip)x.st='skip';else if(x.e.join&&lastJ&&x.e.join.slice(0,7)>=lastJ)x.st='baru';else if(!lastJ&&x.iv!=null)x.st='baru';else if(!x.J.length)x.st='none'});
+ const peers=rows.filter(x=>!['skip','baru','none'].includes(x.st));const md=median(peers.map(x=>x.avg));
+ peers.forEach(x=>{const n=x.pv.length,z=x.pv.filter(v=>v<=0).length,t=x.e.tg&&x.e.tg[p.id]!=null&&x.e.tg[p.id]!==''?+x.e.tg[p.id]:p.target;let bad=0,watch=0;const R=x.rs,mn=i=>mSh(ms[x.J[i]]);
+  if(n>=2&&z===n&&!(x.iv>0)){x.st='pj';R.push(`0 ${p.name.toLowerCase()} di ${n} bulan (${x.J.map(i=>mSh(ms[i])).join(', ')})`);return}
+  if(z>=2){bad=1;R.push(`0 ${p.name.toLowerCase()} di ${z} dari ${n} bulan`)}
+  if(n>=2){const a=x.pv[n-2],b=x.pv[n-1],c=rel(a,b);
+   if(c!=null&&c<=-0.5&&a>0){bad=1;R.push(`turun ${fP(-c)} (${mn(n-2)} ${fN(a)} → ${mn(n-1)} ${fN(b)})`)}
+   else if(c!=null&&c<=-drop()){if(md!=null&&x.avg<md){watch=1;R.push(`turun ${fP(-c)} (${fN(a)} → ${fN(b)})`)}else R.push(`turun ${fP(-c)} tapi masih di atas median rekan`)}}
+  if(peers.length>=3&&md>0&&x.avg<0.3*md){bad=1;R.push(`rata-rata ${fN(x.avg)}, jauh di bawah median rekan (${fN(md)})`)}
+  if(t){if(x.avg<0.5*t){bad=1;R.push(`rata-rata baru ${fP(x.avg/t)} dari target ${fN(t)}`)}else if(x.avg<t){watch=1;R.push(`rata-rata ${fP(x.avg/t)} dari target`)}}
+  if(z===1&&!bad){watch=1;R.push(`0 ${p.name.toLowerCase()} di 1 bulan`)}
+  if(n===1)R.push('baru 1 bulan data, penilaian sementara');
+  ml.filter(m=>m.key&&m!==p).forEach(m=>{if(n<2)return;const a=x.vals[x.J[n-2]][m.id],b=x.vals[x.J[n-1]][m.id],c=rel(a,b);if(c!=null&&c*m.dir<=-0.5&&a)R.push(`${m.name} ${m.dir>0?'turun':'naik'} ${fP(Math.abs(c))}`)});
+  x.st=bad?'jelek':watch?'pant':'baik'});
+ rows.forEach(x=>{if(x.iv!=null&&x.ii!=null&&x.st!=='skip'){const c=cuts[x.ii];x.rs.push(`bulan berjalan ${mSh(ms[x.ii])}: ${fN(x.iv)}${c?` (s/d tgl ${c})`:''}`)}});
+ if(!peers.some(x=>x.st==='pj')){const j=peers.filter(x=>x.st==='jelek').sort((a,b)=>b.pv.filter(v=>v<=0).length-a.pv.filter(v=>v<=0).length||a.avg-b.avg)[0];if(j)j.st='pj'}
+ const O={pj:0,jelek:1,pant:2,baik:3,naik:3,baru:4,none:5,skip:6};rows.sort((a,b)=>O[a.st]-O[b.st]||(a.avg??0)-(b.avg??0));
+ return {rows,ms,has,cuts,jf,p,md}}
+
+/* ---------- router ---------- */
+function route(){const h=location.hash.slice(1)||'ringkasan';
+ if(h.startsWith('club-')){UI.view='club';UI.club=h.slice(5)}else UI.view=['ringkasan','club','karyawan','input','pengaturan'].includes(h)?h:'ringkasan';
+ $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===UI.view));render()}
+addEventListener('hashchange',route);
+function renderTop(){$('#who').textContent=S?(S.cfg.area?'Area Manager: '+S.cfg.area:'Area Manager')+` · ${S.cfg.clubs.length} club · ${S.emp.list.length} karyawan`:'';
+ const sel=$('#endSel');const ms=S?S.cfg.months:[];sel.innerHTML=ms.map((m,i)=>`<option value="${m}" ${m===UI.end?'selected':''}>${esc(ms.slice(Math.max(0,i-2),i+1).map(mSh).join(' – ')+' '+m.slice(0,4))}</option>`).join('')}
+$('#endSel').onchange=e=>{UI.end=e.target.value;try{localStorage.setItem('ra.end',UI.end)}catch(x){}render()};
+function render(){renderTop();const M=$('#main');
+ if(!S){M.innerHTML=onboarding();bindOnb();return}
+ ({ringkasan:vArea,club:vClub,karyawan:vEmp,input:vInput,pengaturan:vSet})[UI.view](M)}
+function onboarding(){return `<div class="empty"><h1>Belum ada data</h1><p class="mut">Mulai dengan struktur standar (tab MC, PT, Sales Manager, dst.), lalu tambahkan club dan karyawan — atau pulihkan dari file backup.</p>
+ <div class="row" style="justify-content:center"><button class="btn pri" id="obNew">Buat struktur awal</button><button class="btn" id="obJ">Pulihkan dari backup (.json)</button></div></div>`}
+function bindOnb(){$('#obNew').onclick=()=>{S={cfg:defCfg(),emp:{list:[]},rec:{}};const d=new Date();S.cfg.months=[0,1,2].map(k=>{const x=new Date(d.getFullYear(),d.getMonth()-2+k,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')});fix();saveAll();location.hash='#pengaturan';route()};$('#obJ').onclick=()=>$('#fileJ').click()}
+
+/* ---------- views ---------- */
+function bars(vals,parts){const mx=Math.max(...vals.map(v=>v||0),1e-9);return `<span class="bars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'last':''} ${parts&&parts[i]?'part':''}" style="height:${v==null?0:Math.max(4,v/mx*100)}%"></i>`).join('')}</span>`}
+function winNote(ms){return `Membandingkan ${ms.map(mLab).join(', ')}.`}
+function vArea(M){
+ const A=areaA(),pm=A.pm,poin=S.cfg.clubMetrics.find(m=>m.id==='poin')||pm;
+ if(!S.cfg.clubs.length){M.innerHTML=`<div class="empty"><h2>Belum ada club</h2><p class="mut">Tambahkan club di Pengaturan.</p><a class="btn pri" href="#pengaturan">Ke Pengaturan</a></div>`;return}
+ const cnt=k=>A.clubs.filter(r=>r.st===k);const kr=cnt('krit'),wa=cnt('wasp');
+ const title=kr.length?`${kr.length} club kritis: ${kr.map(r=>r.c.name).join(', ')}`:wa.length?`${wa.length} club perlu diwaspadai: ${wa.map(r=>r.c.name).join(', ')}`:'Tidak ada club yang menurun tajam';
+ const worst=[];A.clubs.forEach(r=>Object.values(r.groups).forEach(g=>g.rows.forEach(x=>{if(x.st==='pj'||x.st==='jelek')worst.push({x,r,role:S.cfg.roles.find(q=>g.rows.includes(x)&&r.groups[q.id]===g)})})));
+ worst.sort((a,b)=>(a.x.st==='pj'?0:1)-(b.x.st==='pj'?0:1)||b.r.pts-a.r.pts);
+ const anyPart=A.clubs.some(r=>r.cuts.some(c=>c!=null));
+ M.innerHTML=`<h1>${esc(title)}</h1><p class="mut">${winNote(A.ms)} ${anyPart?'Sebagian bulan berisi data sampai tanggal tertentu saja — bulan dengan tanggal potong yang sama tetap dibandingkan langsung.':''}</p>
+ <div class="cards">${['krit','wasp','pant','baik','naik'].map(k=>`<div class="card"><b>${cnt(k).length}</b>${chip(k)}</div>`).join('')}</div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Club</th><th>Status</th><th>${esc(poin.name)} 3 bln</th><th class="num">${esc(pm.name)} ${A.ms.length?mSh(A.ms[A.ms.length-1]):''}</th><th>Masalah utama</th></tr></thead><tbody>
+ ${A.clubs.map(r=>{const pv=r.vals.map(v=>v?v[poin.id]:null);const lv=r.last?.[pm.id];return `<tr class="click" data-c="${esc(r.c.id)}"><td><b>${esc(r.c.name)}</b></td><td>${chip(r.st)}</td><td><div class="row" style="gap:8px">${bars(pv)}<span class="sm mut num">${pv.map(fN).join(' · ')}</span></div></td><td class="num">${fM(pm,lv)}</td>
+ <td class="sm">${r.rs.length?r.rs.slice(0,2).map(x=>esc(x.t)).join('<br>'):r.good.length?'<span class="up">'+esc(r.good[0])+'</span>':'<span class="mut">–</span>'}</td></tr>`}).join('')}</tbody></table></div>
+ <section class="sec"><h2>Karyawan yang paling perlu ditindak</h2><p class="mut sm">Dari semua club dan semua tab, berdasarkan bulan penuh di periode ini.</p>
+ ${worst.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nama</th><th>Club</th><th>Tab</th><th>Status</th><th>Alasan</th></tr></thead><tbody>${worst.slice(0,15).map(w=>`<tr class="click r-${w.x.st}" data-c="${esc(w.r.c.id)}" data-r="${esc(w.role?.id||'')}"><td class="nm">${esc(w.x.e.name)}</td><td>${esc(w.r.c.name)}</td><td>${esc(w.role?.name||'')}</td><td>${chip(w.x.st)}</td><td class="sm">${esc(w.x.rs.slice(0,2).join('; '))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Belum ada karyawan berstatus jelek.</p>'}</section>
+ <div class="row sec"><button class="btn" id="xls">Unduh laporan Excel</button></div>`;
+ $$('tr.click',M).forEach(t=>t.onclick=()=>{if(t.dataset.r)UI.role[t.dataset.c]=t.dataset.r;location.hash='#club-'+t.dataset.c});
+ $('#xls').onclick=exportXlsx}
+function vClub(M){
+ if(!UI.club||!club(UI.club)){M.innerHTML=`<h1>Pilih club</h1><div class="cards">${S.cfg.clubs.map(c=>`<a class="card" style="text-decoration:none;color:inherit" href="#club-${esc(c.id)}"><b style="font-size:20px">${esc(c.name)}</b>${chip(areaA().clubs.find(r=>r.c===c)?.st||'none')}</a>`).join('')}</div>`;return}
+ const A=areaA(),r=A.clubs.find(x=>x.c.id===UI.club),c=r.c,cm=S.cfg.clubMetrics;
+ const rid=UI.role[c.id]&&role(UI.role[c.id])?UI.role[c.id]:S.cfg.roles[0]?.id;UI.role[c.id]=rid;
+ const last=r.J.length?r.J[r.J.length-1]:null,prev=r.J.length>1?r.J[r.J.length-2]:null;
+ M.innerHTML=`<p><a href="#ringkasan">← Ringkasan area</a></p><div class="row" style="justify-content:space-between"><h1>${esc(c.name)}</h1>${chip(r.st)}</div><p class="mut">${winNote(r.ms)}</p>
+ <div class="box" style="margin-top:12px"><h3>Kenapa statusnya ${ST[r.st].toLowerCase()}</h3>${r.rs.length?`<ul class="reasons">${r.rs.map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul>`:'<p class="mut">Tidak ada penurunan berarti.</p>'}
+ ${r.good.length?`<p class="sm" style="margin:8px 0 0"><span class="up">Membaik:</span> ${esc(r.good.join('; '))}</p>`:''}</div>
+ <section class="sec"><h2>Metrik club</h2><div class="scroll"><table><thead><tr><th>Metrik</th>${r.ms.map((m,i)=>`<th class="num">${mLab(m)}${r.cuts[i]?`<br><span class="mut">s/d tgl ${r.cuts[i]}</span>`:''}</th>`).join('')}<th class="num">Perubahan</th></tr></thead><tbody>
+ ${cm.map(m=>{const d=last!=null&&prev!=null?rel(r.vals[prev][m.id],r.vals[last][m.id]):null;const cls=d==null||m.tgt?'':d*m.dir<=-drop()?'dn':d*m.dir>=drop()?'up':'';
+  return `<tr><td>${esc(m.name)}${m.key?'':' <span class="mut sm">(info)</span>'}</td>${r.vals.map(v=>`<td class="num">${v?fM(m,v[m.id]):'–'}</td>`).join('')}<td class="num ${cls}">${d==null||m.tgt?'':(d>0?'+':'')+fP(d)}</td></tr>`}).join('')}</tbody></table></div></section>
+ <section class="sec"><h2>Tim di club ini</h2><div class="rtabs" role="tablist">${S.cfg.roles.map(q=>{const g=r.groups[q.id];const b=g.rows.filter(x=>x.st==='pj'||x.st==='jelek').length;return `<button role="tab" data-r="${esc(q.id)}" class="${q.id===rid?'on':''}">${esc(q.name)} <span class="mut">${g.rows.length}</span>${b?` <span class="chip s-pj">${b}</span>`:''}</button>`}).join('')}</div>
+ <div id="grp"></div></section>`;
+ $$('.rtabs button',M).forEach(b=>b.onclick=()=>{UI.role[c.id]=b.dataset.r;vClub(M)});
+ grpView($('#grp'),r,role(rid))}
+function grpView(el,r,q){
+ if(!q){el.innerHTML='<p class="mut">Belum ada tab jabatan. Tambahkan di Pengaturan.</p>';return}
+ const g=r.groups[q.id],ml=q.metrics,key=r.c.id+'|'+q.id;const mid=UI.metric[key]&&ml.find(m=>m.id===UI.metric[key])?UI.metric[key]:g.p?.id;const mt=ml.find(m=>m.id===mid);
+ const ass=g.rows.filter(x=>['pj','jelek','pant','baik'].includes(x.st)),bad=ass.filter(x=>x.st==='pj'||x.st==='jelek');
+ el.innerHTML=`<div class="row" style="justify-content:space-between"><p style="margin:0">${g.rows.length?`<b>${bad.length} dari ${ass.length}</b> ${esc(q.name)} yang dinilai berstatus jelek.${g.md!=null?` Median rata-rata ${esc(g.p.name.toLowerCase())}: ${fN(g.md)}.`:''}`:`<span class="mut">Belum ada ${esc(q.name)} di club ini.</span>`}</p>
+  <div class="row"><label class="sm mut" for="mSel">Tampilkan</label><select id="mSel">${ml.map(m=>`<option value="${esc(m.id)}" ${m.id===mid?'selected':''}>${esc(m.name)}</option>`).join('')}</select><button class="btn pri" id="addE">+ Tambah ${esc(q.name)}</button></div></div>
+ ${g.rows.length?`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Nama</th><th>Join</th>${g.ms.map((m,i)=>`<th class="num">${mSh(m)}${g.has[i]&&!g.jf[i]?'*':''}</th>`).join('')}<th class="num">Rata-rata ${esc(g.p.name)}</th><th>Status</th><th>Alasan</th><th></th></tr></thead><tbody>
+ ${g.rows.map(x=>`<tr class="r-${x.st}"><td class="nm">${esc(x.e.name)}</td><td class="sm">${fD(x.e.join)}</td>${x.vals.map((v,i)=>`<td class="num ${g.has[i]&&!g.jf[i]?'info':''}">${v?fM(mt,v[mid]):'–'}</td>`).join('')}<td class="num">${x.avg==null?'–':fN(x.avg)}</td><td>${chip(x.st)}</td><td class="sm">${esc(x.rs.join('; '))}</td><td><button class="btn sm" data-e="${esc(x.e.id)}">Ubah</button></td></tr>`).join('')}</tbody></table></div>
+ ${g.has.some((h,i)=>h&&!g.jf[i])?'<p class="note">* Bulan berjalan (data sampai tanggal tertentu): ditampilkan sebagai info, tidak dipakai untuk menilai karena bulan lain sudah penuh.</p>':''}`:''}`;
+ $('#mSel').onchange=e=>{UI.metric[key]=e.target.value;grpView(el,r,q)};
+ $('#addE').onclick=()=>empDlg(null,{club:r.c.id,role:q.id});
+ $$('button[data-e]',el).forEach(b=>b.onclick=()=>empDlg(b.dataset.e))}
+function vEmp(M){
+ const f=UI.kf,A=areaA();const stOf={};A.clubs.forEach(r=>Object.values(r.groups).forEach(g=>g.rows.forEach(x=>stOf[x.e.id]=x.st)));
+ const list=S.emp.list.filter(e=>(!f.c||e.club===f.c)&&(!f.r||e.role===f.r)&&(!f.q||e.name.toLowerCase().includes(f.q.toLowerCase())));
+ M.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Karyawan</h1><button class="btn pri" id="addE">+ Tambah karyawan</button></div>
+ <div class="row" style="margin:14px 0"><select id="fc"><option value="">Semua club</option>${S.cfg.clubs.map(c=>`<option value="${esc(c.id)}" ${c.id===f.c?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+ <select id="fr"><option value="">Semua tab</option>${S.cfg.roles.map(q=>`<option value="${esc(q.id)}" ${q.id===f.r?'selected':''}>${esc(q.name)}</option>`).join('')}</select><input id="fq" type="search" placeholder="Cari nama" value="${esc(f.q)}"><span class="mut sm">${list.length} orang</span></div>
+ ${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nama</th><th>Club</th><th>Tab</th><th>Join</th><th>Status</th><th></th></tr></thead><tbody>${list.sort((a,b)=>(club(a.club)?.name||'').localeCompare(club(b.club)?.name||'')||a.name.localeCompare(b.name)).map(e=>`<tr class="r-${stOf[e.id]||''}"><td class="nm">${esc(e.name)}</td><td>${esc(club(e.club)?.name||'–')}</td><td>${esc(role(e.role)?.name||'–')}</td><td class="sm">${fD(e.join)}</td><td>${chip(stOf[e.id]||'none')}</td><td><button class="btn sm" data-e="${esc(e.id)}">Ubah</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Tidak ada karyawan yang cocok.</p>'}`;
+ $('#fc').onchange=e=>{f.c=e.target.value;vEmp(M)};$('#fr').onchange=e=>{f.r=e.target.value;vEmp(M)};
+ $('#fq').oninput=e=>{f.q=e.target.value;clearTimeout(vEmp.t);vEmp.t=setTimeout(()=>{vEmp(M);const i=$('#fq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)};
+ $('#addE').onclick=()=>empDlg(null,{club:f.c||S.cfg.clubs[0]?.id,role:f.r||S.cfg.roles[0]?.id});
+ $$('button[data-e]',M).forEach(b=>b.onclick=()=>empDlg(b.dataset.e))}
+
+/* ---------- employee dialog ---------- */
+function openDlg(html){$('#dlg').innerHTML=html;$('#modal').classList.add('on');setTimeout(()=>$('#dlg input,#dlg select,#dlg button')?.focus(),30)}
+function closeDlg(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeDlg()});addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
+function ask(t,ok){return new Promise(res=>{openDlg(`<h3>${esc(t)}</h3><div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn" id="aN">Batal</button><button class="btn red" id="aY">${esc(ok||'Hapus')}</button></div>`);$('#aN').onclick=()=>{closeDlg();res(false)};$('#aY').onclick=()=>{closeDlg();res(true)}})}
+function empDlg(id,def){
+ const e=id?S.emp.list.find(x=>x.id===id):{id:null,name:'',club:def?.club||'',role:def?.role||'',join:'',skip:false,tg:{}};
+ const draw=rid=>{const q=role(rid);return q?`<p class="sm mut" style="margin:14px 0 4px">Target untuk orang ini — kosongkan untuk memakai target standar tab ${esc(q.name)}.</p><div class="scroll"><table><tbody>${q.metrics.filter(m=>!m.tgt).map(m=>`<tr><td>${esc(m.name)}${m.primary?' <span class="chip s-baik">utama</span>':''}</td><td><input class="cell tg" data-m="${esc(m.id)}" inputmode="decimal" placeholder="${m.target==null?'–':esc(m.fmt==='p'?m.target*100:m.target)}" value="${e.tg&&e.tg[m.id]!=null&&e.tg[m.id]!==''?esc(m.fmt==='p'?e.tg[m.id]*100:e.tg[m.id]):''}">${m.fmt==='p'?' %':''}</td></tr>`).join('')}</tbody></table></div>`:''};
+ openDlg(`<h2>${id?'Ubah karyawan':'Tambah karyawan'}</h2>
+ <div class="fld"><label for="eN">Nama</label><input id="eN" value="${esc(e.name)}" autocomplete="off"></div>
+ <div class="row"><div class="fld" style="flex:1"><label for="eC">Club</label><select id="eC">${S.cfg.clubs.map(c=>`<option value="${esc(c.id)}" ${c.id===e.club?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+ <div class="fld" style="flex:1"><label for="eR">Tab / jabatan</label><select id="eR">${S.cfg.roles.map(q=>`<option value="${esc(q.id)}" ${q.id===e.role?'selected':''}>${esc(q.name)}</option>`).join('')}</select></div>
+ <div class="fld"><label for="eJ">Join date</label><input id="eJ" type="date" value="${esc(e.join||'')}"></div></div>
+ <label class="chk"><input type="checkbox" id="eS" ${e.skip?'checked':''}> Jangan dinilai (mis. akun FO / akun bersama)</label>
+ <div id="eT">${draw(e.role||S.cfg.roles[0]?.id)}</div><p id="eErr" class="dn sm"></p>
+ <div class="row" style="justify-content:space-between;margin-top:16px">${id?'<button class="btn" id="eDel" style="color:var(--crit)">Hapus karyawan</button>':'<span></span>'}<div class="row"><button class="btn" id="eX">Batal</button><button class="btn pri" id="eOk">Simpan</button></div></div>`);
+ $('#eR').onchange=ev=>{$('#eT').innerHTML=draw(ev.target.value)};$('#eX').onclick=closeDlg;
+ $('#eOk').onclick=()=>{const n=$('#eN').value.trim();if(!n){$('#eErr').textContent='Nama wajib diisi.';return}if(!S.cfg.clubs.length){$('#eErr').textContent='Tambahkan club dulu di Pengaturan.';return}
+  const q=role($('#eR').value);const tg={};$$('.tg').forEach(i=>{const v=parseNum(i.value);if(v!=null){const m=q.metrics.find(x=>x.id===i.dataset.m);tg[i.dataset.m]=m.fmt==='p'?v/100:v}});
+  const o={name:n,club:$('#eC').value,role:$('#eR').value,join:$('#eJ').value,skip:$('#eS').checked,tg};
+  if(id)Object.assign(e,o);else S.emp.list.push(Object.assign({id:'e'+uid()},o));save('emp');closeDlg();render();toast(id?'Perubahan disimpan':n+' ditambahkan')};
+ if(id)$('#eDel').onclick=async()=>{if(!await ask(`Hapus ${e.name}? Data angkanya ikut terhapus.`))return;snap();S.emp.list=S.emp.list.filter(x=>x.id!==id);Object.keys(S.rec).forEach(m=>{if(S.rec[m].emp&&S.rec[m].emp[id]){delete S.rec[m].emp[id];save('rec:'+m)}});save('emp');render();toast(e.name+' dihapus',true)}}
+
+/* ---------- input ---------- */
+function parseNum(s){if(s==null)return null;if(typeof s==='number')return Number.isFinite(s)?s:null;let t=String(s).trim().replace(/\s/g,'').replace('%','');if(!t||t==='-'||/^nan$/i.test(t))return null;
+ if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t))t=t.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t))t=t.replace(/,/g,'');else t=t.replace(',','.');const n=parseFloat(t);return Number.isFinite(n)?n:null}
+function vInput(M){
+ const ms=S.cfg.months;if(!UI.inM||!ms.includes(UI.inM))UI.inM=UI.end||ms[ms.length-1];
+ if(!ms.length||!S.cfg.clubs.length){M.innerHTML=`<div class="empty"><h2>Tambahkan bulan dan club dulu</h2><a class="btn pri" href="#pengaturan">Ke Pengaturan</a></div>`;return}
+ if(UI.inC&&!club(UI.inC))UI.inC='';if(!role(UI.inR))UI.inR=S.cfg.roles[0]?.id||'';
+ const m=UI.inM,isClub=!UI.inC,lv=isClub?'club':UI.inR,ml=mlist(lv);
+ const owners=isClub?S.cfg.clubs.map(c=>({id:c.id,name:c.name})):S.emp.list.filter(e=>e.club===UI.inC&&e.role===UI.inR).map(e=>({id:e.id,name:e.name,e}));
+ const ck=isClub?null:ckey(UI.inC,UI.inR);const cut=isClub?(S.cfg.clubs.map(c=>cutOf(m,c.id,'club')).find(x=>x!=null)??''):(cutOf(m,UI.inC,UI.inR)??'');
+ const r=S.rec[m];const raw=o=>isClub?r?.club?.[o.id]:r?.emp?.[o.id];
+ M.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Input data</h1><div class="row"><button class="btn" id="imp">Impor dari Excel</button></div></div>
+ <div class="row" style="margin:14px 0"><div class="fld"><label for="iM">Bulan</label><select id="iM">${ms.map(x=>`<option value="${x}" ${x===m?'selected':''}>${mLab(x)}</option>`).join('')}</select></div>
+ <div class="fld"><label for="iC">Data untuk</label><select id="iC"><option value="">Metrik club (semua club)</option>${S.cfg.clubs.map(c=>`<option value="${esc(c.id)}" ${c.id===UI.inC?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+ ${isClub?'':`<div class="fld"><label for="iR">Tab</label><select id="iR">${S.cfg.roles.map(q=>`<option value="${esc(q.id)}" ${q.id===UI.inR?'selected':''}>${esc(q.name)}</option>`).join('')}</select></div>`}
+ <div class="fld"><label for="iCut">Data sampai tanggal</label><input id="iCut" type="number" min="1" max="31" style="width:120px" value="${esc(cut)}" placeholder="sebulan penuh"></div></div>
+ <p class="note" style="margin-top:-6px">Kosongkan tanggal bila datanya sebulan penuh. Bulan yang tanggal potongnya sama (mis. semua tgl 3) dibandingkan langsung; bulan berjalan yang belum penuh hanya jadi info. Kolom abu-abu dihitung otomatis.</p>
+ ${owners.length?`<div class="scroll"><table><thead><tr><th>${isClub?'Club':'Nama'}</th>${ml.map(x=>`<th class="num" title="${esc(x.k==='f'?'Rumus: '+x.f:'')}">${esc(x.name)}${x.fmt==='p'?' (%)':''}</th>`).join('')}</tr></thead><tbody>
+ ${owners.map(o=>{const v=compute(ml,raw(o)||{});const rw=raw(o)||{};return `<tr data-o="${esc(o.id)}"><td>${esc(o.name)}</td>${ml.map(x=>x.k==='in'?`<td><input class="cell" inputmode="decimal" data-m="${esc(x.id)}" value="${rw[x.id]==null||rw[x.id]===''?'':esc(x.fmt==='p'?Math.round(rw[x.id]*10000)/100:rw[x.id])}" aria-label="${esc(o.name+' '+x.name)}"></td>`:`<td class="num mut" data-f="${esc(x.id)}">${fM(x,v[x.id])}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`:
+ `<div class="empty"><p class="mut">Belum ada ${esc(role(UI.inR)?.name||'')} di ${esc(club(UI.inC)?.name||'')}.</p></div>`}
+ ${isClub?'':`<div class="row" style="margin-top:12px"><button class="btn" id="addE">+ Tambah ${esc(role(UI.inR)?.name||'karyawan')}</button></div>`}`;
+ $('#iM').onchange=e=>{UI.inM=e.target.value;vInput(M)};$('#iC').onchange=e=>{UI.inC=e.target.value;vInput(M)};if($('#iR'))$('#iR').onchange=e=>{UI.inR=e.target.value;vInput(M)};
+ $('#imp').onclick=()=>$('#fileX').click();if($('#addE'))$('#addE').onclick=()=>empDlg(null,{club:UI.inC,role:UI.inR});
+ $('#iCut').onchange=e=>{const v=parseInt(e.target.value,10);const R=ensureRec(m);const keys=isClub?S.cfg.clubs.map(c=>ckey(c.id,'club')):[ck];keys.forEach(k=>{if(v>=1&&v<=31)R.cut[k]=v;else delete R.cut[k]});save('rec:'+m)};
+ $$('input.cell',M).forEach(inp=>inp.oninput=()=>{const tr=inp.closest('tr'),oid=tr.dataset.o,mt=ml.find(x=>x.id===inp.dataset.m);const R=ensureRec(m);const bag=isClub?R.club:R.emp;bag[oid]=bag[oid]||{};
+  const n=parseNum(inp.value);if(n==null)delete bag[oid][mt.id];else bag[oid][mt.id]=mt.fmt==='p'?n/100:n;
+  const v=compute(ml,bag[oid]);$$('td[data-f]',tr).forEach(td=>{const x=ml.find(y=>y.id===td.dataset.f);td.textContent=fM(x,v[x.id])});save('rec:'+m)})}
+
+/* ---------- settings ---------- */
+function metricEditor(ml,tag){return `<div class="scroll"><table><thead><tr><th>Nama</th><th>Kode</th><th>Jenis</th><th>Rumus</th><th>Format</th><th>Lebih baik bila</th><th>Target standar</th><th>Utama</th><th>Dianalisis</th><th>Kolom target</th><th>Nama kolom di Excel</th><th></th></tr></thead><tbody>
+ ${ml.map((m,i)=>`<tr data-i="${i}"><td><input data-f="name" value="${esc(m.name)}" style="width:170px"></td><td><code>${esc(m.id)}</code></td>
+ <td><select data-f="k"><option value="in" ${m.k==='in'?'selected':''}>Input</option><option value="f" ${m.k==='f'?'selected':''}>Rumus</option></select></td>
+ <td><input data-f="f" value="${esc(m.f)}" placeholder="${m.k==='f'?'mis. njm/leads':'–'}" ${m.k==='f'?'':'disabled'} style="width:150px"></td>
+ <td><select data-f="fmt"><option value="n" ${m.fmt==='n'?'selected':''}>Angka</option><option value="p" ${m.fmt==='p'?'selected':''}>Persen</option></select></td>
+ <td><select data-f="dir"><option value="1" ${m.dir>0?'selected':''}>Naik</option><option value="-1" ${m.dir<0?'selected':''}>Turun</option></select></td>
+ <td><input data-f="target" inputmode="decimal" style="width:100px" value="${m.target==null?'':esc(m.fmt==='p'?m.target*100:m.target)}" placeholder="–"></td>
+ <td><input type="radio" name="pr-${esc(tag)}" data-f="primary" ${m.primary?'checked':''} aria-label="Metrik utama"></td>
+ <td><input type="checkbox" data-f="key" ${m.key?'checked':''} aria-label="Dianalisis"></td><td><input type="checkbox" data-f="tgt" ${m.tgt?'checked':''} aria-label="Kolom target"></td>
+ <td><input data-f="al" value="${esc(m.al||'')}" placeholder="mis. TOTAL CLOSING" style="width:150px"></td><td><button class="btn sm" data-del="${i}" aria-label="Hapus metrik">Hapus</button></td></tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:8px"><input class="newm" placeholder="Nama metrik / target baru" style="width:240px"><button class="btn sm addm">+ Tambah metrik</button></div>`}
+function bindEditor(el,ml,after){
+ $$('tr[data-i]',el).forEach(tr=>{const m=ml[+tr.dataset.i];$$('[data-f]',tr).forEach(inp=>inp.onchange=()=>{const f=inp.dataset.f;
+  if(f==='primary'){ml.forEach(x=>x.primary=false);m.primary=true}else if(f==='key'||f==='tgt')m[f]=inp.checked;else if(f==='dir')m.dir=+inp.value;
+  else if(f==='target'){const v=parseNum(inp.value);m.target=v==null?null:m.fmt==='p'?v/100:v}else m[f]=inp.value.trim();
+  if(f==='f'&&m.f&&!evalOk(m.f,ml)){toast('Rumus tidak valid: pakai kode metrik dan + − × ÷ ( )')}
+  save('cfg');after()})});
+ $$('[data-del]',el).forEach(b=>b.onclick=async()=>{const m=ml[+b.dataset.del];if(!await ask(`Hapus metrik "${m.name}"?`))return;snap();ml.splice(+b.dataset.del,1);if(m.primary&&ml[0])ml[0].primary=true;save('cfg');after();toast('Metrik dihapus',true)});
+ $('.addm',el).onclick=()=>{const n=$('.newm',el).value.trim();if(!n)return;let id=slug(n),k=2;while(ml.some(x=>x.id===id))id=slug(n)+'_'+k++;ml.push(M(id,n));save('cfg');after()}}
+function evalOk(f,ml){const ids=f.match(/[A-Za-z_][A-Za-z0-9_]*/g)||[];return ids.every(i=>ml.some(m=>m.id===i))&&/^[\d\s+\-*/().]*$/.test(f.replace(/[A-Za-z_][A-Za-z0-9_]*/g,''))}
+function vSet(M){
+ const c=S.cfg;
+ M.innerHTML=`<h1>Pengaturan</h1>
+ <section class="sec"><h2>Area</h2><div class="fld" style="max-width:420px"><label for="sA">Nama Area Manager</label><input id="sA" value="${esc(c.area)}"></div>
+ <div class="fld" style="max-width:420px"><label for="sD">Ambang penurunan yang dianggap bermasalah (%)</label><input id="sD" type="number" min="1" max="90" value="${esc(c.set.drop)}"></div></section>
+ <section class="sec"><h2>Bulan</h2><div class="row">${c.months.map(m=>`<span class="chip s-none" style="font-size:14px;padding:6px 10px">${mLab(m)} <button class="btn sm" data-dm="${m}" aria-label="Hapus ${mLab(m)}" style="min-height:26px;padding:0 8px;margin-left:4px">×</button></span>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><input type="month" id="nM"><button class="btn" id="aM">+ Tambah bulan</button></div></section>
+ <section class="sec"><h2>Club yang dipegang</h2><div class="scroll"><table><tbody>${c.clubs.map((k,i)=>`<tr><td class="num mut">${i+1}</td><td><input data-ck="${esc(k.id)}" value="${esc(k.name)}" style="width:min(320px,100%)"></td><td class="mut sm">${S.emp.list.filter(e=>e.club===k.id).length} karyawan</td><td><button class="btn sm" data-dc="${esc(k.id)}">Hapus</button></td></tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:10px"><input id="nC" placeholder="Nama club baru"><button class="btn" id="aC">+ Tambah club</button></div></section>
+ <section class="sec"><h2>Tab jabatan & target</h2><p class="mut sm">Setiap tab (MC, PT, Sales Manager, dst.) punya daftar metrik sendiri. Metrik <b>utama</b> dipakai untuk menilai jelek/baik tiap orang; <b>target standar</b> berlaku untuk semua orang di tab itu (bisa diganti per orang).</p>
+ <div id="rl">${c.roles.map((q,i)=>`<details class="box" style="margin:10px 0" ${UI.openRole===q.id?'open':''} data-q="${esc(q.id)}"><summary class="row" style="cursor:pointer;justify-content:space-between"><b>${esc(q.name)}</b><span class="mut sm">${q.metrics.length} metrik · ${S.emp.list.filter(e=>e.role===q.id).length} orang</span></summary>
+  <div class="row" style="margin:12px 0"><input data-rn value="${esc(q.name)}"><button class="btn sm" data-up ${i?'':'disabled'}>↑</button><button class="btn sm" data-dn ${i<c.roles.length-1?'':'disabled'}>↓</button><button class="btn sm" data-dr>Hapus tab</button></div>
+  <div class="ed"></div></details>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><input id="nR" placeholder="Nama tab baru, mis. Front Office"><button class="btn" id="aR">+ Tambah tab</button></div></section>
+ <section class="sec"><h2>Metrik club</h2><p class="mut sm">Angka per club dari laporan Area Manager. Rumus memakai kode metrik, mis. <code>njm/leads</code>.</p><div id="cmE"></div></section>
+ <section class="sec"><h2>Data</h2><div class="row"><button class="btn" id="bX">Impor dari Excel</button><button class="btn" id="bE">Unduh backup (.json)</button><button class="btn" id="bJ">Pulihkan backup</button><button class="btn" id="bR">Unduh laporan Excel</button><button class="btn" id="bZ" style="color:var(--crit)">Hapus semua data</button></div>
+ <p class="note">${DB?'Data tersimpan di server dan ikut terbuka di perangkat lain. Orang yang Anda beri akses edit bisa ikut mengisi.':'Data tersimpan di browser perangkat ini. Unduh backup secara berkala.'} Impor Excel mendukung file "Data Area Manager" dan rapor per karyawan (mis. "Rapor PT").</p></section>`;
+ const rr=()=>vSet(M);
+ $('#sA').onchange=e=>{c.area=e.target.value.trim();save('cfg');renderTop()};
+ $('#sD').onchange=e=>{const v=+e.target.value;if(v>0&&v<100){c.set.drop=v;save('cfg')}};
+ $('#aM').onclick=()=>{const v=$('#nM').value;if(!/^\d{4}-\d{2}$/.test(v)||c.months.includes(v))return;c.months.push(v);c.months.sort();if(!UI.end)UI.end=v;save('cfg');rr()};
+ $$('[data-dm]',M).forEach(b=>b.onclick=async()=>{const m=b.dataset.dm;if(!await ask(`Hapus bulan ${mLab(m)} beserta semua datanya?`))return;snap();c.months=c.months.filter(x=>x!==m);delete S.rec[m];save('cfg');save('rec:'+m);fix();rr();toast('Bulan dihapus',true)});
+ $$('[data-ck]',M).forEach(i=>i.onchange=()=>{const k=club(i.dataset.ck);if(i.value.trim()){k.name=i.value.trim();save('cfg')}});
+ $('#aC').onclick=()=>{const n=$('#nC').value.trim();if(!n)return;c.clubs.push({id:'c'+uid(),name:n});save('cfg');rr()};
+ $$('[data-dc]',M).forEach(b=>b.onclick=async()=>{const k=club(b.dataset.dc);const n=S.emp.list.filter(e=>e.club===k.id).length;if(!await ask(`Hapus ${k.name}${n?` beserta ${n} karyawannya`:''}?`))return;snap();delClub(k.id);rr();toast(k.name+' dihapus',true)});
+ $$('#rl details',M).forEach(d=>{const q=role(d.dataset.q);d.ontoggle=()=>{if(d.open)UI.openRole=q.id};const ed=$('.ed',d);const draw=()=>{ed.innerHTML=metricEditor(q.metrics,q.id);bindEditor(ed,q.metrics,draw)};draw();
+  $('[data-rn]',d).onchange=e=>{if(e.target.value.trim()){q.name=e.target.value.trim();save('cfg');rr()}};
+  const mv=k=>{const i=c.roles.indexOf(q);const j=i+k;[c.roles[i],c.roles[j]]=[c.roles[j],c.roles[i]];save('cfg');rr()};$('[data-up]',d).onclick=()=>mv(-1);$('[data-dn]',d).onclick=()=>mv(1);
+  $('[data-dr]',d).onclick=async()=>{const n=S.emp.list.filter(e=>e.role===q.id).length;if(!await ask(`Hapus tab ${q.name}${n?` beserta ${n} orang di dalamnya`:''}?`))return;snap();c.roles=c.roles.filter(x=>x!==q);const gone=S.emp.list.filter(e=>e.role===q.id).map(e=>e.id);delEmps(gone);save('cfg');rr();toast('Tab dihapus',true)}});
+ $('#aR').onclick=()=>{const n=$('#nR').value.trim();if(!n)return;let id=slug(n),k=2;while(role(id))id=slug(n)+'_'+k++;c.roles.push({id,name:n,metrics:[M('tpoin','Target Poin',{tgt:true}),M('poin','Poin',{primary:true,key:true,al:'TOTAL,POIN'}),M('ach','Achievement',{k:'f',f:'poin/tpoin',fmt:'p'})]});UI.openRole=id;save('cfg');rr()};
+ const cmE=$('#cmE');const dc=()=>{cmE.innerHTML=metricEditor(c.clubMetrics,'club');bindEditor(cmE,c.clubMetrics,dc)};dc();
+ $('#bX').onclick=()=>$('#fileX').click();$('#bJ').onclick=()=>$('#fileJ').click();$('#bR').onclick=exportXlsx;
+ $('#bE').onclick=()=>dl('backup-rapor-area-'+new Date().toLocaleDateString('sv')+'.json',JSON.stringify(S,null,1));
+ $('#bZ').onclick=async()=>{if(!await ask('Hapus SEMUA data (club, karyawan, angka, pengaturan)?','Hapus semua'))return;snap();const ms=Object.keys(S.rec);S.rec={};S.emp.list=[];S.cfg.clubs=[];ms.forEach(m=>save('rec:'+m));save('emp');save('cfg');rr();toast('Semua data dihapus',true)}}
+function delEmps(ids){if(!ids.length)return;const set=new Set(ids);S.emp.list=S.emp.list.filter(e=>!set.has(e.id));Object.keys(S.rec).forEach(m=>{let ch=0;ids.forEach(i=>{if(S.rec[m].emp&&S.rec[m].emp[i]){delete S.rec[m].emp[i];ch=1}});if(ch)save('rec:'+m)});save('emp')}
+function delClub(cid){S.cfg.clubs=S.cfg.clubs.filter(c=>c.id!==cid);delEmps(S.emp.list.filter(e=>e.club===cid).map(e=>e.id));Object.keys(S.rec).forEach(m=>{const r=S.rec[m];if(r.club&&r.club[cid]){delete r.club[cid];save('rec:'+m)}});save('cfg')}
+
+/* ---------- files ---------- */
+async function dl(name,data){
+ if(DL){try{await DL.save({filename:name,data});toast('File disiapkan');return}catch(e){if(e&&e.code==='declined')return;if(!['unavailable','not_granted','capability_disabled','capability_removed'].includes(e?.code)){toast('Gagal mengunduh');return}}}
+ try{const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(e){toast('Unduhan tidak tersedia di sini')}}
+function loadX(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
+$('#fileJ').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d.cfg||!Array.isArray(d.cfg.roles))throw 0;if(S&&!await ask('Ganti semua data dengan isi backup ini?','Pulihkan'))return;
+ if(S)snap();const old=S?Object.keys(S.rec):[];S={cfg:d.cfg,emp:d.emp||{list:[]},rec:d.rec||{}};old.forEach(m=>{if(!S.rec[m])save('rec:'+m)});fix();saveAll();route();toast('Backup dipulihkan',!!UNDO)}catch(x){toast('File backup tidak dikenali')}};
+$('#fileX').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!S){toast('Buat struktur awal dulu');return}
+ toast('Membaca file…');try{await loadX()}catch(x){toast('Pustaka Excel gagal dimuat — cek koneksi');return}
+ try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});importDlg(rows,f.name)}catch(x){toast('File tidak bisa dibaca')}};
+function monthFrom(s){const m=String(s).match(/(\d{1,2})?[\s_\-]*([A-Za-z]{3,9})[\s_\-]+(\d{4})/g);if(!m)return null;for(const t of m){const x=t.match(/(\d{1,2})?[\s_\-]*([A-Za-z]{3,9})[\s_\-]+(\d{4})/);const mo=MW[x[2].toLowerCase()];if(mo)return {m:x[3]+'-'+String(mo).padStart(2,'0'),d:x[1]?+x[1]:null}}return null}
+function dateFrom(v){if(v instanceof Date)return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');const r=monthFrom(v);if(r&&r.d)return r.m+'-'+String(r.d).padStart(2,'0');return ''}
+function findClub(name,add){const n=norm(name);let c=S.cfg.clubs.find(x=>norm(x.name)===n);if(!c&&add&&n){c={id:'c'+uid(),name:String(name).replace(/^\s*FTL\s*-\s*/i,'').trim()};S.cfg.clubs.push(c)}return c}
+function addMonth(m){if(!S.cfg.months.includes(m)){S.cfg.months.push(m);S.cfg.months.sort()}}
+function importDlg(rows,fname){
+ const fm=monthFrom(fname);const isArea=rows.slice(0,4).some(r=>r&&r.some(c=>/poin \(keseluruhan\)|data area manager/i.test(String(c||''))));
+ const mOpts=sel=>{const set=new Set(S.cfg.months);if(sel)set.add(sel);return [...set].sort().map(m=>`<option value="${m}" ${m===sel?'selected':''}>${mLab(m)}</option>`).join('')};
+ if(isArea){
+  const data=rows.slice(3).filter(r=>r&&r[1]&&String(r[0]).toUpperCase()!=='TOTAL');
+  const known=data.filter(r=>findClub(r[1],false)).length;
+  openDlg(`<h2>Impor laporan Area Manager</h2><p>${data.length} club ditemukan (${known} sudah ada di daftar).</p>
+  <div class="row"><div class="fld"><label for="xM">Bulan</label><select id="xM">${mOpts(fm?.m||UI.inM)}</select></div><div class="fld"><label for="xD">Data sampai tanggal</label><input id="xD" type="number" min="1" max="31" value="${fm?.d??''}" placeholder="sebulan penuh" style="width:130px"></div></div>
+  <label class="chk"><input type="checkbox" id="xA"> Tambahkan club yang belum ada di daftar</label>
+  <p class="note">Angka bulan tersebut untuk club yang sama akan ditimpa.</p><div class="row" style="justify-content:flex-end"><button class="btn" id="xX">Batal</button><button class="btn pri" id="xOk">Impor</button></div>`);
+  $('#xX').onclick=closeDlg;$('#xOk').onclick=()=>{const m=$('#xM').value,d=parseInt($('#xD').value,10),add=$('#xA').checked;snap();addMonth(m);const R=ensureRec(m);let n=0;
+   const P=v=>{const x=parseNum(v);return x==null?null:x/100};
+   data.forEach(r=>{const c=findClub(r[1],add);if(!c)return;n++;const o={tpoin:parseNum(r[4]),poin:parseNum(r[5]),t_rr:P(r[7]),renewal:parseNum(r[8]),expiring:parseNum(r[9]),tnjm:parseNum(r[13]),hc:parseNum(r[14]),njm:parseNum(r[15]),t_cr:P(r[17]),leads:parseNum(r[18]),t_ptr:P(r[22]),ptbuy:parseNum(r[23])};
+    Object.keys(o).forEach(k=>{if(o[k]==null)delete o[k]});R.club[c.id]=o;if(d>=1&&d<=31)R.cut[ckey(c.id,'club')]=d;else delete R.cut[ckey(c.id,'club')]});
+   if(!S.cfg.area){const a=data.find(r=>r[2]);if(a)S.cfg.area=String(a[2])}
+   save('cfg');save('rec:'+m);closeDlg();UI.end=S.cfg.months.includes(UI.end)&&UI.end>m?UI.end:m;fix();render();toast(`${n} club diimpor untuk ${mLab(m)}`,true)};return}
+ const h=rows.findIndex(r=>r&&r.some(c=>/^nama/i.test(String(c||'').trim())));
+ if(h<0){toast('Format tidak dikenali: perlu kolom "Nama"');return}
+ const H=rows[h].map(c=>String(c??'').trim());const nameC=H.findIndex(c=>/^nama/i.test(c)),joinC=H.findIndex(c=>/join/i.test(c)),clubC=H.findIndex(c=>/^club$/i.test(c)||/club/i.test(c)&&!/nama/i.test(c));
+ const cols=H.map((lab,j)=>{if([nameC,joinC,clubC].includes(j)||!lab||/^(no|avg)/i.test(lab))return null;const x=lab.match(/^(.*?)\s+([A-Za-z]{3,9})\s+(\d{4})$/);if(x&&MW[x[2].toLowerCase()])return {j,base:x[1].trim(),m:x[3]+'-'+String(MW[x[2].toLowerCase()]).padStart(2,'0')};return {j,base:lab,m:null}}).filter(Boolean);
+ const data=rows.slice(h+1).filter(r=>r&&r[nameC]&&!/^total/i.test(String(r[nameC])));
+ const mapFor=q=>{const ins=q.metrics.filter(m=>m.k==='in');return cols.map(c=>{const nb=norm(c.base);const mt=ins.find(m=>[m.name,m.id,...String(m.al||'').split(',')].map(norm).filter(Boolean).includes(nb));return {...c,mt}})};
+ let best=S.cfg.roles[0],bs=-1;S.cfg.roles.forEach(q=>{const s=mapFor(q).filter(c=>c.mt).length+(norm(fname).includes(norm(q.name))?0.5:0);if(s>bs){bs=s;best=q}});
+ const dated=[...new Set(cols.filter(c=>c.m).map(c=>c.m))].sort(),lastM=dated[dated.length-1];
+ const draw=q=>{const mp=mapFor(q);return `<p class="sm">Kolom dikenali: ${mp.filter(c=>c.mt).map(c=>`<code>${esc(c.base)}${c.m?' '+mSh(c.m):''} → ${esc(c.mt.name)}</code>`).join(' ')||'<span class="dn">tidak ada</span>'}</p>${mp.some(c=>!c.mt)?`<p class="note">Diabaikan: ${esc([...new Set(mp.filter(c=>!c.mt).map(c=>c.base))].join(', '))}. Tambahkan nama kolom ini di Pengaturan → tab → "Nama kolom di Excel" bila perlu.</p>`:''}`};
+ openDlg(`<h2>Impor rapor karyawan</h2><p>${data.length} orang ditemukan${dated.length?`, bulan ${dated.map(mLab).join(', ')}`:''}.</p>
+ <div class="row"><div class="fld"><label for="xR">Masuk ke tab</label><select id="xR">${S.cfg.roles.map(q=>`<option value="${esc(q.id)}" ${q===best?'selected':''}>${esc(q.name)}</option>`).join('')}</select></div>
+ ${clubC<0?`<div class="fld"><label for="xC">Club</label><select id="xC">${S.cfg.clubs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>`:''}
+ ${dated.length?'':`<div class="fld"><label for="xM">Bulan</label><select id="xM">${mOpts(fm?.m||UI.inM)}</select></div>`}
+ <div class="fld"><label for="xD">${dated.length?`${mLab(lastM)} sampai tanggal`:'Data sampai tanggal'}</label><input id="xD" type="number" min="1" max="31" style="width:130px" placeholder="sebulan penuh" value="${(dated.length?lastM:fm?.m)===new Date().toISOString().slice(0,7)?new Date().getDate():''}"></div></div>
+ <div id="xMap">${draw(best)}</div><label class="chk"><input type="checkbox" id="xA" checked> Tambahkan orang yang belum ada di daftar</label>
+ <div class="row" style="justify-content:flex-end"><button class="btn" id="xX">Batal</button><button class="btn pri" id="xOk">Impor</button></div>`);
+ $('#xR').onchange=e=>{$('#xMap').innerHTML=draw(role(e.target.value))};$('#xX').onclick=closeDlg;
+ $('#xOk').onclick=()=>{const q=role($('#xR').value),mp=mapFor(q).filter(c=>c.mt),add=$('#xA').checked,d=parseInt($('#xD').value,10);const um=dated.length?null:$('#xM').value;
+  if(!mp.length){toast('Tidak ada kolom yang cocok dengan metrik tab ini');return}
+  snap();let n=0,nw=0;const touched=new Set(),cutKeys=new Set();
+  data.forEach(r=>{const c=clubC>=0?findClub(r[clubC],true):club($('#xC').value);if(!c)return;const nm=String(r[nameC]).replace(/\s+/g,' ').trim();
+   let e=S.emp.list.find(x=>x.club===c.id&&x.role===q.id&&norm(x.name)===norm(nm));
+   if(!e){if(!add)return;e={id:'e'+uid(),name:nm,club:c.id,role:q.id,join:joinC>=0?dateFrom(r[joinC]):'',skip:/^(fo|mc ftl)\b/i.test(nm),tg:{}};S.emp.list.push(e);nw++}
+   else if(joinC>=0&&!e.join)e.join=dateFrom(r[joinC]);
+   n++;mp.forEach(cc=>{const m=cc.m||um;if(!m)return;addMonth(m);const R=ensureRec(m);R.emp[e.id]=R.emp[e.id]||{};const v=parseNum(r[cc.j]);const pct=typeof r[cc.j]==='string'&&r[cc.j].includes('%');
+    R.emp[e.id][cc.mt.id]=v==null?0:cc.mt.fmt==='p'?(pct||v>1?v/100:v):v;touched.add(m);cutKeys.add(m+'|'+ckey(c.id,q.id))})});
+  const cm=dated.length?lastM:um;cutKeys.forEach(k=>{const[m,ck]=[k.slice(0,7),k.slice(8)];const R=ensureRec(m);if(m===cm&&d>=1&&d<=31)R.cut[ck]=d;else if(!(ck in R.cut))R.cut[ck]=null});
+  save('cfg');save('emp');touched.forEach(m=>save('rec:'+m));closeDlg();fix();render();toast(`${n} orang diimpor ke tab ${q.name}${nw?` (${nw} baru)`:''}`,true)}}
+async function exportXlsx(){try{await loadX()}catch(e){toast('Pustaka Excel gagal dimuat');return}
+ const A=areaA(),wb=XLSX.utils.book_new(),cm=S.cfg.clubMetrics,pm=A.pm;
+ const s1=[['Club','Status','Skor',...A.ms.map(m=>pm.name+' '+mLab(m)),'Masalah']].concat(A.clubs.map(r=>[r.c.name,ST[r.st],r.pts,...r.vals.map(v=>v?v[pm.id]:null),r.rs.map(x=>x.t).join('; ')]));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),'Ringkasan Club');
+ const s2=[['Club','Tab','Nama','Join',...A.ms.map(m=>'Poin utama '+mLab(m)),'Rata-rata','Status','Alasan']];A.clubs.forEach(r=>S.cfg.roles.forEach(q=>r.groups[q.id].rows.forEach(x=>s2.push([r.c.name,q.name,x.e.name,x.e.join,...x.vals.map(v=>v?v[r.groups[q.id].p.id]:null),x.avg,ST[x.st],x.rs.join('; ')]))));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2),'Karyawan');
+ const s3=[['Bulan','Club',...cm.map(m=>m.name)]];S.cfg.months.forEach(m=>S.cfg.clubs.forEach(c=>{const raw=S.rec[m]?.club?.[c.id];if(raw){const v=compute(cm,raw);s3.push([mLab(m),c.name,...cm.map(x=>v[x.id])])}}));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s3),'Data Club');
+ S.cfg.roles.forEach(q=>{const t=[['Bulan','Club','Nama',...q.metrics.map(m=>m.name)]];S.cfg.months.forEach(m=>S.emp.list.filter(e=>e.role===q.id).forEach(e=>{const raw=S.rec[m]?.emp?.[e.id];if(raw){const v=compute(q.metrics,raw);t.push([mLab(m),club(e.club)?.name||'',e.name,...q.metrics.map(x=>v[x.id])])}}));if(t.length>1)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(t),('Data '+q.name).slice(0,31))});
+ const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});dl('Laporan Rapor Area '+A.ms.map(mSh).join('-')+'.xlsx',new Blob([buf]))}
+
+boot();
+}
+</script>
+</body>
+</html>
